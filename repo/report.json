@@ -1,0 +1,172 @@
+{
+  "report": {
+    "title": "Django Codebase - Implicit & Unclear Aspects Analysis",
+    "date": "2026-01-08",
+    "purpose": "Identify ambiguities that would naturally prompt contributor questions",
+    "findings": [
+      {
+        "id": 1,
+        "category": "Data Model Design",
+        "location": "core/models.py - Order.status",
+        "issue": "Unclear status values",
+        "question": "What are the valid values for the `status` field? Are there only 'cancelled' and 'expired' states, or are there others like 'pending', 'processing', 'completed'?",
+        "impact": "high",
+        "context": "The is_active() method explicitly checks for 'cancelled' and 'expired', but no validation enforces these are the only possible statuses. No choices constraint is defined."
+      },
+      {
+        "id": 2,
+        "category": "Data Model Design",
+        "location": "core/models.py - Order.metadata",
+        "issue": "Unclear metadata structure",
+        "question": "What is the expected schema for the metadata JSONField? What keys are valid? Is there documentation on required vs optional fields?",
+        "impact": "high",
+        "context": "services.py checks for 'vip' key in metadata, but no schema documentation or validation exists. Unclear if other keys are expected."
+      },
+      {
+        "id": 3,
+        "category": "Business Logic",
+        "location": "core/services.py - calculate_discount()",
+        "issue": "Implicit discount priority logic",
+        "question": "Why does staff status return 0.5 discount while VIP returns 0.2? If a user is both staff AND VIP, which discount applies and why?",
+        "impact": "medium",
+        "context": "The function returns early for staff status, meaning VIP check is never reached. This priority is undocumented and may be unintentional."
+      },
+      {
+        "id": 4,
+        "category": "Business Logic",
+        "location": "core/services.py - calculate_discount()",
+        "issue": "Unused function",
+        "question": "Where is calculate_discount() actually used? It's defined but not called anywhere in the visible codebase.",
+        "impact": "medium",
+        "context": "No imports of this function exist in views.py or elsewhere, suggesting it may be dead code or planned for future use."
+      },
+      {
+        "id": 5,
+        "category": "HTTP Response Semantics",
+        "location": "core/views.py - order_status()",
+        "issue": "Confusing status code usage",
+        "question": "Why return HTTP 202 (Accepted) for inactive orders instead of 200 (OK) or 400-series status? Should 202 mean 'processing' rather than 'completed/inactive'?",
+        "impact": "medium",
+        "context": "HTTP 202 typically means the request was accepted for processing but is not complete. Using it for 'inactive' orders is semantically incorrect by REST standards."
+      },
+      {
+        "id": 6,
+        "category": "HTTP Response Semantics",
+        "location": "core/views.py - order_status()",
+        "issue": "Error response format inconsistency",
+        "question": "Why does the 404 error return {'error': 'not found'} while successful responses return {'id', 'status'}? Should there be consistent error/success response structures?",
+        "impact": "medium",
+        "context": "The 404 response has a different structure than success responses, making client-side parsing inconsistent."
+      },
+      {
+        "id": 7,
+        "category": "Query Optimization",
+        "location": "core/views.py - order_status()",
+        "issue": "Implicit exception handling",
+        "question": "Why use .first() instead of .get() which would raise proper exceptions? Is silent None return intentional?",
+        "impact": "low",
+        "context": "Using .filter().first() silently returns None, while .get() would raise DoesNotExist. This choice is undocumented."
+      },
+      {
+        "id": 8,
+        "category": "Security",
+        "location": "project/settings.py - SECRET_KEY",
+        "issue": "Hardcoded secret key",
+        "question": "Is the hardcoded SECRET_KEY intentional for development or a configuration oversight? Should contributors use environment variables?",
+        "impact": "high",
+        "context": "SECRET_KEY is hardcoded as 'hardcoded-secret-key'. Best practices require environment variable configuration for production."
+      },
+      {
+        "id": 9,
+        "category": "Security",
+        "location": "project/settings.py - DEBUG & ALLOWED_HOSTS",
+        "issue": "Insecure development settings",
+        "question": "DEBUG=True and empty ALLOWED_HOSTS are appropriate only for development. Should contributors follow specific environment-based configuration patterns?",
+        "impact": "high",
+        "context": "Settings are hardcoded for development. No clear guidance on how to configure for different environments."
+      },
+      {
+        "id": 10,
+        "category": "Project Documentation",
+        "location": "README.md",
+        "issue": "Minimal documentation",
+        "question": "What does this project do? What are the main features? How should contributors set it up locally? Are there setup instructions, test commands, or deployment guidelines?",
+        "impact": "high",
+        "context": "README only states it's 'minimal' and 'for internal use' with explicit mention that 'Some behaviors are implicit by design'. No developer guide exists."
+      },
+      {
+        "id": 11,
+        "category": "Testing & Validation",
+        "location": "core/models.py - Order model",
+        "issue": "No validation or constraints",
+        "question": "Should status field have validators? Should metadata have required fields? What are the business rules that should be enforced at the model level?",
+        "impact": "medium",
+        "context": "Model has no validators, unique_together, or check constraints. Status accepts any string value."
+      },
+      {
+        "id": 12,
+        "category": "Code Organization",
+        "location": "core/services.py - calculate_discount()",
+        "issue": "Business logic placement",
+        "question": "Should calculate_discount() be a model method on User/Order, a service function, or part of a discount strategy class? What's the architectural pattern?",
+        "impact": "medium",
+        "context": "It's a module-level function taking User and Order parameters, but no clear pattern document explains where business logic belongs."
+      },
+      {
+        "id": 13,
+        "category": "Missing Implementation Details",
+        "location": "core/ - entire app",
+        "issue": "No serializers or API contracts",
+        "question": "Is this meant to be a REST API? Should there be DRF serializers for Order model? What's the response contract for clients?",
+        "impact": "medium",
+        "context": "Views return raw JsonResponse without any serialization framework. No API documentation or schema exists."
+      },
+      {
+        "id": 14,
+        "category": "Missing Implementation Details",
+        "location": "core/ - entire app",
+        "issue": "No authentication/authorization",
+        "question": "Should the order_status endpoint require authentication? Are there any permission checks needed? Why is it publicly accessible?",
+        "impact": "high",
+        "context": "The endpoint has no authentication checks. Any user can query any order. No permission checks visible."
+      },
+      {
+        "id": 15,
+        "category": "Missing Implementation Details",
+        "location": "core/models.py - Order model",
+        "issue": "No timestamps",
+        "question": "Should Order track created_at, updated_at, or other temporal metadata? How are auditing/tracking requirements handled?",
+        "impact": "medium",
+        "context": "Model has no created/updated timestamps despite these being common Django patterns for data models."
+      }
+    ],
+    "summary": {
+      "total_issues_found": 15,
+      "high_impact_count": 6,
+      "medium_impact_count": 7,
+      "low_impact_count": 2,
+      "categories_affected": [
+        "Data Model Design",
+        "Business Logic",
+        "HTTP Response Semantics",
+        "Query Optimization",
+        "Security",
+        "Project Documentation",
+        "Testing & Validation",
+        "Code Organization",
+        "Missing Implementation Details"
+      ]
+    },
+    "key_questions_contributors_would_ask": [
+      "What are the valid order statuses and their meanings?",
+      "What structure should metadata follow?",
+      "Is the discount calculation complete or work-in-progress?",
+      "Why use different HTTP status codes for active vs inactive orders?",
+      "Should the endpoint require authentication?",
+      "Where should business logic live in this codebase?",
+      "What's the setup/deployment process?",
+      "Why is the secret key hardcoded?",
+      "Is there an API specification or schema?"
+    ]
+  }
+}

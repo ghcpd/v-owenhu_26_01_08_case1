@@ -1,0 +1,59 @@
+User: 
+You are a maintainer of an open-source django application that has recently gained more contributors.
+
+Your task is to:
+1. Analyze the codebase.
+2. Identify implicit or unclear aspects that would naturally lead contributors to ask questions.
+3. Output a report.json.
+
+Do NOT fix the code.
+Do NOT assume missing context unless justified by the code itself.
+
+Focus on discovering questions, not answering them.
+
+
+GitHub Copilot: I'll analyze the Django codebase to identify implicit or unclear aspects that would confuse contributors. Let me start by examining all the files. 
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/README.md)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/manage.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/core/models.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/core/services.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/core/views.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/core/urls.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/project/settings.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/project/urls.py)
+
+Perfect! I've reviewed the entire codebase. Now I'll create a comprehensive report identifying implicit and unclear aspects that would naturally lead contributors to ask questions. 
+
+Created [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/Claude-haiku-4.5/v-owenhu_26_01_08_case1/repo/report.json)
+
+Done! I've created report.json analyzing the Django codebase. 
+
+**Key findings (15 total issues):**
+
+**High-impact ambiguities:**
+- **Undefined status values** – No documentation on valid Order statuses; only 'cancelled' and 'expired' are referenced
+- **Metadata schema unclear** – JSONField structure undocumented; only 'vip' key is mentioned
+- **Hardcoded secrets & debug settings** – Production-unsafe configuration
+- **No authentication** – Endpoint publicly accessible with no permission checks
+- **Minimal README** – No setup, architecture, or contribution guidance
+
+**Medium-impact issues:**
+- **Discount logic priority** – Why staff gets 0.5 but VIP gets 0.2? Which takes precedence if both?
+- **Unused calculate_discount()** – Function defined but never called
+- **Wrong HTTP semantics** – HTTP 202 used for inactive orders (semantically incorrect)
+- **Response format inconsistency** – Error vs success responses have different structures
+- **No model constraints** – Status accepts any string; metadata has no validation
+- **Unclear architectural patterns** – Where should business logic live?
+
+**Questions contributors will naturally ask:**
+What are valid statuses? What does metadata contain? Where's the setup guide? Should this be authenticated? Is discount logic finished? Why these HTTP status codes?
+
+Made changes.
