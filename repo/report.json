@@ -1,0 +1,158 @@
+{
+  "project": "Code-only Question Discovery Django Project",
+  "generated_by": "GitHub Copilot",
+  "summary": "Collection of implicit or unclear aspects in the codebase that are likely to prompt contributor questions. Focus is on discoverability, API semantics, configuration, and conventions.",
+  "findings": [
+    {
+      "id": "F001",
+      "title": "Minimal README with implicit behavior note",
+      "files": ["README.md"],
+      "description": "The README only states 'Some behaviors are implicit by design.' with no further guidance.",
+      "evidence": "README.md contains only a single-line comment about implicit behavior.",
+      "impact": "Contributors won't know project conventions, expected contribution workflow, or which behaviors are intentionally implicit.",
+      "questions": [
+        "Which behaviors are considered 'implicit by design'?",
+        "Is there a CONTRIBUTING guide or coding conventions we should follow?",
+        "How should contributors run and test changes locally?"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "F002",
+      "title": "Hardcoded SECRET_KEY and DEBUG=True in settings",
+      "files": ["project/settings.py"],
+      "description": "The settings file contains a hardcoded SECRET_KEY and DEBUG is set to True; ALLOWED_HOSTS is empty.",
+      "evidence": "SECRET_KEY = 'hardcoded-secret-key' and DEBUG = True and ALLOWED_HOSTS = []",
+      "impact": "Unclear intended deployment mode and secret management strategy; potential security concerns if used as-is.",
+      "questions": [
+        "Is this project intended for development only or should it contain a recommended production configuration?",
+        "Should secrets (SECRET_KEY) be supplied via environment variables or a secrets manager?",
+        "Which hostnames should be included in ALLOWED_HOSTS for deployments?"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "F003",
+      "title": "Unspecified database expectations",
+      "files": ["project/settings.py"],
+      "description": "DATABASES uses SQLite by default but there is no documentation about supported or recommended databases.",
+      "evidence": "DATABASES default ENGINE is 'django.db.backends.sqlite3' and NAME = BASE_DIR / 'db.sqlite3'",
+      "impact": "Contributors may be confused about whether SQLite is acceptable for tests, CI, or production, and whether specific DB features (e.g., JSONField behavior) are supported.",
+      "questions": [
+        "Is SQLite the supported development DB only, or is the project expected to work with PostgreSQL/others?",
+        "Are there database-specific requirements or versions we should target?"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "F004",
+      "title": "Order.status uses free-form strings and is_active contains magic strings",
+      "files": ["core/models.py"],
+      "description": "The status field is a CharField with no choices or documentation, and is_active checks for membership in ['cancelled', 'expired'].",
+      "evidence": "status = models.CharField(max_length=20) and is_active returns status not in ['cancelled', 'expired']",
+      "impact": "It's unclear which statuses are valid, whether casing matters, and whether 'cancelled' and 'expired' are the only inactive statuses.",
+      "questions": [
+        "What are the allowed status values and their meanings?",
+        "Should status be an Enum/choices field to avoid typos and ensure consistent behavior?",
+        "Is there a canonical list of statuses and transitions (state machine)?"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "F005",
+      "title": "Unspecified schema for Order.metadata (JSONField)",
+      "files": ["core/models.py", "core/services.py"],
+      "description": "metadata is a JSONField with no documented schema; services.calculate_discount expects a 'vip' key.",
+      "evidence": "metadata = models.JSONField(null=True, blank=True) and calculate_discount checks order.metadata.get('vip')",
+      "impact": "Contributors may not know which keys are allowed or required in metadata or the expected types, leading to inconsistent use.",
+      "questions": [
+        "What is the intended schema for metadata? (e.g., is 'vip' boolean?)",
+        "Are consumers allowed to assume presence/absence of certain keys?",
+        "Should there be a validation layer or a typed data structure for metadata?"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "F006",
+      "title": "calculate_discount return semantics and usage are unclear",
+      "files": ["core/services.py"],
+      "description": "The function returns floats like 0.5 and 0.2 but does not document what they represent (percentage, multiplier, absolute amount), and there's no usage shown in the codebase.",
+      "evidence": "calculate_discount returns 0.5 for staff, 0.2 for vip, otherwise 0",
+      "impact": "Contributors won't know how to apply the returned value (e.g., subtract from price, multiply), and whether floats are appropriate (vs Decimal).",
+      "questions": [
+        "Do the return values represent percentages (50%) or fractional multipliers?",
+        "Should the function return a Decimal or a monetary type to avoid floating point issues?",
+        "Where and how is calculate_discount intended to be used in order flow?"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "F007",
+      "title": "order_status endpoint semantics and status code choices",
+      "files": ["core/views.py", "core/urls.py"],
+      "description": "The view returns 404 with a JSON error payload, uses 202 for inactive orders, and only returns id and status; it also performs a filter(...).first() lookup instead of a clearer pattern.",
+      "evidence": "JsonResponse({'error': 'not found'}, status=404) and inactive -> status=202 and response includes only 'id' and 'status'",
+      "impact": "It's unclear whether 202 is the intended way to signal inactive orders, whether extra fields (metadata, active flag) should be included, and whether the lookup logic was intentionally tolerant.",
+      "questions": [
+        "What is the rationale for returning HTTP 202 for inactive orders?",
+        "Should the API return structured error responses (with a consistent error schema)?",
+        "Why use filter(...).first() instead of get_object_or_404 or Order.objects.get()?",
+        "Is authentication/authorization required for this endpoint?"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "F008",
+      "title": "URLs not namespaced or named",
+      "files": ["core/urls.py"],
+      "description": "The url pattern doesn't set an app_name or name for reverse lookups.",
+      "evidence": "urlpatterns = [ path('order/<int:order_id>/', views.order_status), ]",
+      "impact": "Contributors can't rely on reverse('core:order_status') or similar, which hinders integration and tests.",
+      "questions": [
+        "Should routes include names and an app_name for namespacing?",
+        "Are there plans to expand the API surface where consistent naming will be helpful?"
+      ],
+      "severity": "low"
+    },
+    {
+      "id": "F009",
+      "title": "Lack of tests and dependency/version pinning",
+      "files": [],
+      "description": "There are no tests in the repository and no requirements or pinned Django/Python versions present.",
+      "evidence": "No tests directory/files found; no requirements.txt or pyproject.toml present.",
+      "impact": "Contributors will not know the supported runtime or how to run/validate changes; CI expectations are unclear.",
+      "questions": [
+        "What Python and Django versions should contributors target?",
+        "Where are tests and how should contributors run them?",
+        "Is there a CI configuration or expected test matrix?"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "F010",
+      "title": "No admin registration or mention of model management",
+      "files": ["core/models.py"],
+      "description": "There is no admin.py and no mention of how to manage Order instances in the admin UI.",
+      "evidence": "Repository contains no core/admin.py and models are defined but not registered anywhere visible.",
+      "impact": "Contributors may be unsure how to inspect or modify data without direct DB access or custom scripts.",
+      "questions": [
+        "Is it intentional that models are not registered in Django admin?",
+        "If admin is desired, what fields/filters/representations should be added?"
+      ],
+      "severity": "low"
+    },
+    {
+      "id": "F011",
+      "title": "Coding style: lack of docstrings and type annotations",
+      "files": ["core/models.py", "core/services.py", "core/views.py"],
+      "description": "Functions and methods lack docstrings and the codebase doesn't use type annotations, making intent and contract less discoverable.",
+      "evidence": "No docstrings present in visible modules; no type annotations used in function signatures.",
+      "impact": "New contributors may be uncertain about expected parameter types, return types, and edge-case behavior.",
+      "questions": [
+        "Are there coding standards (docstring style, type hint usage) contributors should follow?",
+        "Would adding typing and docstrings be accepted as improvements?"
+      ],
+      "severity": "low"
+    }
+  ]
+}
