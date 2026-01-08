@@ -1,0 +1,184 @@
+{
+  "summary": "Questions a new contributor is likely to ask (code-only discovery). Focus is on ambiguities, implicit behavior and missing project conventions.",
+  "findings": [
+    {
+      "id": 1,
+      "file": "project/settings.py",
+      "lines": "1-60",
+      "excerpt": "SECRET_KEY = 'hardcoded-secret-key'",
+      "questions": [
+        "Is it intentional to keep a hard-coded SECRET_KEY in the repository?",
+        "Should contributors use environment variables or a .env for secrets?"
+      ],
+      "rationale": "Hard-coded secrets are usually environment-specific or sensitive; the repo provides no guidance about secrets management."
+    },
+    {
+      "id": 2,
+      "file": "project/settings.py",
+      "lines": "1-60",
+      "excerpt": "DEBUG = True\nALLOWED_HOSTS = []",
+      "questions": [
+        "What are the supported deployment modes (DEBUG on/off) and host configuration expectations?",
+        "Are there recommended production settings or a separate settings file?"
+      ],
+      "rationale": "DEBUG is enabled and ALLOWED_HOSTS is empty with no docs; contributors will wonder about prod/dev conventions."
+    },
+    {
+      "id": 3,
+      "file": "README.md",
+      "lines": "1-20",
+      "excerpt": "This is a minimal Django project for internal use.\nSome behaviors are implicit by design.",
+      "questions": [
+        "Which Python and Django versions should contributors use?",
+        "How do I run the project locally (install deps, run server, create migrations)?",
+        "Is there a contribution guideline, code style, or license?"
+      ],
+      "rationale": "The README is minimal and lacks setup/runtime/compatibility and contribution info."
+    },
+    {
+      "id": 4,
+      "file": "core/models.py",
+      "lines": "1-40",
+      "excerpt": "status = models.CharField(max_length=20)\nmetadata = models.JSONField(null=True, blank=True)",
+      "questions": [
+        "What are the valid values for Order.status? Are there canonical constants or an enum?",
+        "What is the expected structure/schema of metadata? Is there validation for keys/types?"
+      ],
+      "rationale": "status is a free-text CharField and metadata is a free JSONField; business rules are not described and could cause inconsistent data."
+    },
+    {
+      "id": 5,
+      "file": "core/models.py",
+      "lines": "1-40",
+      "excerpt": "def is_active(self):\n    return self.status not in ['cancelled', 'expired']",
+      "questions": [
+        "Which statuses count as active vs inactive? Are comparisons case-sensitive?",
+        "Should status values be centralized (constants/choices) instead of hard-coded strings?"
+      ],
+      "rationale": "The active/inactive rule is embedded in the method with string literals and no docs."
+    },
+    {
+      "id": 6,
+      "file": "core/services.py",
+      "lines": "1-40",
+      "excerpt": "def calculate_discount(user, order):\n    if user.is_staff:\n        return 0.5",
+      "questions": [
+        "Why do staff users get a 50% discount? Is this a business rule or a placeholder?",
+        "Is the return value a fraction (0.5) or percent? Should the API return a monetary amount instead?",
+        "What happens if user is None or doesn't have is_staff?"
+      ],
+      "rationale": "Business rules and return semantics are not documented; function assumes user has is_staff."
+    },
+    {
+      "id": 7,
+      "file": "core/services.py",
+      "lines": "1-40",
+      "excerpt": "if order.metadata and order.metadata.get(\"vip\"):\n        return 0.2",
+      "questions": [
+        "What types/values are expected for metadata['vip'] (bool, string, numeric)?",
+        "Is the VIP discount additive or exclusive with other discounts?"
+      ],
+      "rationale": "The code reads a free-form JSON key without schema or conflict rules."
+    },
+    {
+      "id": 8,
+      "file": "core/views.py",
+      "lines": "1-60",
+      "excerpt": "order = Order.objects.filter(id=order_id).first()\nif not order:\n    return JsonResponse({'error': 'not found'}, status=404)",
+      "questions": [
+        "Why use filter(...).first() instead of get(...) which would raise DoesNotExist?",
+        "Should we return a standardized error structure (code/message) or localize messages?"
+      ],
+      "rationale": "Choice of query API and error payload shape are implicit and not explained."
+    },
+    {
+      "id": 9,
+      "file": "core/views.py",
+      "lines": "1-60",
+      "excerpt": "if order.is_active():\n    code = 200\nelse:\n    code = 202",
+      "questions": [
+        "Why return HTTP 202 for inactive orders instead of 200 with a flag or 4xx?",
+        "Is 202 (Accepted) the intended semantic here?"
+      ],
+      "rationale": "HTTP status mapping is non-obvious; 202 usually means 'request accepted' which may confuse API consumers."
+    },
+    {
+      "id": 10,
+      "file": "core/views.py",
+      "lines": "1-80",
+      "excerpt": "return JsonResponse({ 'id': order.id, 'status': order.status, }, status=code)",
+      "questions": [
+        "Should the API include computed fields (is_active) or linked info (discount) in the response?",
+        "Is there an established JSON response schema or versioning for this API?"
+      ],
+      "rationale": "The response is minimal and callers may expect more context or a documented schema."
+    },
+    {
+      "id": 11,
+      "file": "core/urls.py",
+      "lines": "1-40",
+      "excerpt": "path('order/<int:order_id>/', views.order_status),",
+      "questions": [
+        "Is this endpoint intended to be public or behind authentication?",
+        "Is resource naming (singular 'order') and lack of API versioning intentional?"
+      ],
+      "rationale": "URL design and access control are not specified."
+    },
+    {
+      "id": 12,
+      "file": "repo root",
+      "lines": "",
+      "excerpt": "no tests, no requirements.txt/pyproject.toml, no LICENSE",
+      "questions": [
+        "Is there an expected test strategy and where should tests go?",
+        "Which dependency management approach should contributors use (requirements.txt, poetry, pipenv)?",
+        "What is the project license?"
+      ],
+      "rationale": "The repository lacks standard project metadata and test scaffolding."
+    },
+    {
+      "id": 13,
+      "file": "project/settings.py",
+      "lines": "1-120",
+      "excerpt": "DATABASES = { 'default': { 'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3', } }",
+      "questions": [
+        "Are migrations committed or should contributors run makemigrations/migrate before testing?",
+        "Is SQLite acceptable for development only or part of CI?"
+      ],
+      "rationale": "DB backend is set to SQLite but migration state and expectations are not documented."
+    },
+    {
+      "id": 14,
+      "file": "core/models.py",
+      "lines": "1-40",
+      "excerpt": "class Order(models.Model):\n    status = models.CharField(max_length=20)\n    metadata = models.JSONField(null=True, blank=True)",
+      "questions": [
+        "Should Order have other fields (created_at, updated_at, user, amount)?",
+        "Is metadata intended for extensibility or are there known keys (vip) that should be modeled explicitly?"
+      ],
+      "rationale": "The model is minimal and contributors will ask whether it is intentionally sparse."
+    },
+    {
+      "id": 15,
+      "file": "core/services.py",
+      "lines": "1-40",
+      "excerpt": "calculate_discount(user, order)",
+      "questions": [
+        "Where in the codebase is calculate_discount used? Should views call it?",
+        "Is there a plan for additional pricing rules, and should this be extensible (strategy pattern)?"
+      ],
+      "rationale": "The service function exists but is not integrated anywhere in the repo; intent and usage are unclear."
+    },
+    {
+      "id": 16,
+      "file": "project/settings.py",
+      "lines": "1-200",
+      "excerpt": "INSTALLED_APPS includes only 'core' beyond Django defaults; MIDDLEWARE is minimal",
+      "questions": [
+        "Are any optional Django features intentionally omitted (e.g., clickjacking middleware, REST framework)?",
+        "Are there coding conventions, formatting tools, or CI hooks that contributors should follow?"
+      ],
+      "rationale": "Project-level conventions, tooling and third-party dependencies are not declared."
+    }
+  ]
+}
