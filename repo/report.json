@@ -1,0 +1,157 @@
+[
+  {
+    "id": 1,
+    "files": ["project/settings.py"],
+    "location": "top-level settings",
+    "issue": "Hard-coded SECRET_KEY, DEBUG=True, and empty ALLOWED_HOSTS",
+    "why_it_may_be_confusing": "Security and deployment expectations are implicit; contributors won't know whether it's acceptable to leave secrets in code or how to configure production settings.",
+    "questions": [
+      "Should the SECRET_KEY be replaced by an environment variable or secret management?",
+      "Is DEBUG=True intended only for local development or kept for all environments?",
+      "What ALLOWED_HOSTS should be set for testing/staging/production?"
+    ]
+  },
+  {
+    "id": 2,
+    "files": ["project/settings.py", "core/models.py"],
+    "location": "use of JSONField",
+    "issue": "Using Django's JSONField without documenting required Django/Python/DB versions",
+    "why_it_may_be_confusing": "JSONField support differs by Django version and DB backend (older Django used Postgres-only field), so contributors will be unsure which environment to target.",
+    "questions": [
+      "What minimum Django and Python versions are supported?",
+      "Is SQLite an intended runtime for this project (settings use sqlite3)?",
+      "Are there DB backend compatibility constraints for the JSONField?"
+    ]
+  },
+  {
+    "id": 3,
+    "files": ["requirements.txt", "Pipfile", "pyproject.toml"],
+    "location": "repo root",
+    "issue": "No dependency file found in repository",
+    "why_it_may_be_confusing": "Contributors won't know which packages or versions to install to run and test the project.",
+    "questions": [
+      "Where are the project's dependencies documented (requirements.txt/Pipfile/pyproject)?",
+      "Which Python version should contributors use?",
+      "Is there a recommended virtual environment or Docker setup?"
+    ]
+  },
+  {
+    "id": 4,
+    "files": ["core/models.py"],
+    "location": "Order.status and Order.metadata",
+    "issue": "Status values are not enumerated; metadata keys and types are not documented",
+    "why_it_may_be_confusing": "It's unclear what valid status strings are, whether they're case-sensitive, and what metadata keys (e.g., 'vip') mean or what types they hold.",
+    "questions": [
+      "What are the canonical status values and their meanings (e.g., 'pending', 'shipped')?",
+      "Is status case-sensitive and are validations expected?",
+      "What metadata keys are supported and what types/values are expected (boolean vs string for 'vip')?"
+    ]
+  },
+  {
+    "id": 5,
+    "files": ["core/services.py"],
+    "location": "calculate_discount(user, order)",
+    "issue": "Business logic and input expectations are implicit",
+    "why_it_may_be_confusing": "The function returns a float discount and checks user.is_staff and order.metadata['vip'] without typing or docstring. The precedence and whether discounts can stack are not stated.",
+    "questions": [
+      "What does the returned value represent (fractional discount like 0.2 = 20%)?",
+      "Are discounts cumulative (e.g., staff + vip) or mutually exclusive?",
+      "What are the expected types for 'user' and 'order' (could a dict be passed)?",
+      "Should the function handle a None user or missing attributes?"
+    ]
+  },
+  {
+    "id": 6,
+    "files": ["core/views.py"],
+    "location": "order_status view",
+    "issue": "Status code semantics and response shape are ambiguous",
+    "why_it_may_be_confusing": "The view returns HTTP 200 when order.is_active() is True and 202 when False; 202 typically means 'Accepted' not 'Inactive'. The response body only includes id and status and lacks documentation on error formats and authentication requirements.",
+    "questions": [
+      "Is 202 the intended code for an inactive order, or should a different status be used?",
+      "What fields are expected in the API response for clients (should metadata or other fields be included)?",
+      "Is this endpoint publicly accessible or should it require authentication/authorization?",
+      "Is there a standard error format for JSON responses (currently returns {'error': 'not found'})?"
+    ]
+  },
+  {
+    "id": 7,
+    "files": ["core/views.py"],
+    "location": "order lookup implementation",
+    "issue": "Using filter(...).first() to look up the order instead of get() or raising errors",
+    "why_it_may_be_confusing": "Contributors may wonder whether returning None silently is intentional (vs raising DoesNotExist) and whether multiple matching records are possible (id is primary key).",
+    "questions": [
+      "Was filter().first() used deliberately to avoid exceptions, or is get() preferred?",
+      "Should missing resources be reported using a consistent error schema?",
+      "Are there other cases where multiple records might match (is 'id' always PK)?"
+    ]
+  },
+  {
+    "id": 8,
+    "files": ["core/urls.py"],
+    "location": "route definitions",
+    "issue": "Routes are not named and there's minimal routing structure",
+    "why_it_may_be_confusing": "Without named routes, reversing URLs or adding versioning tests may be harder and conventions for trailing slashes or route naming aren't documented.",
+    "questions": [
+      "Should route patterns include 'name' for reversing in templates/tests?",
+      "Is the current URL structure and trailing slash policy intentional and consistent?",
+      "Is API versioning or namespace expected in future?"
+    ]
+  },
+  {
+    "id": 9,
+    "files": ["repo root", "README.md"],
+    "location": "documentation and contribution guidance",
+    "issue": "Minimal README and no CONTRIBUTING.md or tests",
+    "why_it_may_be_confusing": "New contributors will not know how to run the app, run tests, or what the expected contribution workflow (tests, linting, PR process) is.",
+    "questions": [
+      "How do I run this project locally (migrations, runserver)?",
+      "Are there automated tests and expected coverage levels?",
+      "Is there a preferred code style or linter configuration?",
+      "Is there a CI configuration to target when opening PRs?"
+    ]
+  },
+  {
+    "id": 10,
+    "files": ["core/models.py", "project/settings.py"],
+    "location": "database migrations",
+    "issue": "No migration files or guidance about migrations are present",
+    "why_it_may_be_confusing": "Contributors may be unsure whether they should generate initial migrations or if migrations are intentionally omitted.",
+    "questions": [
+      "Are migrations supposed to be included in the repo or generated by contributors?",
+      "Is there an intended workflow for schema changes and data migrations?"
+    ]
+  },
+  {
+    "id": 11,
+    "files": ["project/settings.py"],
+    "location": "timezone settings",
+    "issue": "TIME_ZONE set, but no explicit USE_TZ setting and no guidance on timezone handling",
+    "why_it_may_be_confusing": "Contributors won't know whether aware datetimes are expected or whether the project uses naive datetimes.",
+    "questions": [
+      "Should USE_TZ be True, and are datetimes expected to be timezone-aware?",
+      "Is the project intended to operate globally or only in UTC?"
+    ]
+  },
+  {
+    "id": 12,
+    "files": ["core/services.py", "core/views.py"],
+    "location": "lack of typing/docstrings/logging",
+    "issue": "No type hints, docstrings, or logging to clarify intent and make contributions easier",
+    "why_it_may_be_confusing": "Without small API contracts (types and docstrings), contributors may implement incompatible changes or be uncertain about return types and side effects.",
+    "questions": [
+      "Should the project adopt type annotations and docstring conventions?",
+      "Is there a preferred logging policy and log levels for services and views?"
+    ]
+  },
+  {
+    "id": 13,
+    "files": ["core/views.py"],
+    "location": "HTTP semantics",
+    "issue": "Use of HTTP 202 for inactive orders may be misleading",
+    "why_it_may_be_confusing": "HTTP 202 usually indicates a request was accepted for processing; here it's used to indicate an inactive resource state, which may confuse API clients and test expectations.",
+    "questions": [
+      "What is the intended mapping between order lifecycle states and HTTP status codes?",
+      "Should responses for inactive orders use 200 with a status field, 410, 204, or a different code?"
+    ]
+  }
+]
