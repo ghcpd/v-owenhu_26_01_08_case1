@@ -1,0 +1,17 @@
+{
+  "implicit_aspects": [
+    "What are the possible values for the Order.status field? The model does not define choices or enumerate valid statuses.",
+    "What does the return value of calculate_discount function represent? Is it a decimal percentage (e.g., 0.5 for 50% discount) or something else?",
+    "What is the expected structure and content of the 'vip' key in order.metadata? Is it a boolean, string, or other type?",
+    "Why does the order_status view return HTTP status 202 for inactive orders? What does 202 signify in this context?",
+    "Is the hardcoded SECRET_KEY in settings.py intentional for development, or should it be environment-based?",
+    "Are DEBUG=True and empty ALLOWED_HOSTS appropriate only for development, or is this production-ready?",
+    "What dependencies are required? There is no requirements.txt or similar file listing Python packages.",
+    "Are database migrations included or need to be generated? No migrations directory is visible.",
+    "Is the calculate_discount function in services.py used anywhere? It appears defined but not imported or called.",
+    "What is the purpose of the metadata JSONField in Order model? No schema or usage examples are provided.",
+    "Does the order_status view require authentication? No auth checks are present.",
+    "What does the 'core' app represent? The README mentions it's minimal, but no clear description of functionality beyond order status.",
+    "How should contributors handle the implicit behaviors mentioned in the README? What guidelines exist for contributing?"
+  ]
+}
