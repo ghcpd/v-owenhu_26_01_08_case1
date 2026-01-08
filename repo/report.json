@@ -1,0 +1,251 @@
+{
+  "metadata": {
+    "generated_at": "2026-01-08T00:00:00Z",
+    "repo_path": "repo/",
+    "analysis_goal": "Identify implicit or unclear aspects that will prompt contributor questions (no code changes)."
+  },
+  "summary": {
+    "total_findings": 11,
+    "high_priority": 5,
+    "medium_priority": 4,
+    "low_priority": 2,
+    "primary_pain_points": [
+      "security & environment configuration (hardcoded secrets, DEBUG=True)",
+      "missing contributor onboarding artifacts (tests, CONTRIBUTING, CI, license)",
+      "implicit business rules scattered in code (status values, discount logic, metadata schema)",
+      "ambiguous HTTP semantics and surface area of public API"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F001",
+      "title": "Hardcoded SECRET_KEY and DEBUG=True in settings",
+      "files": [
+        {
+          "path": "project/settings.py",
+          "line": 6,
+          "snippet": "SECRET_KEY = 'hardcoded-secret-key'"
+        },
+        {
+          "path": "project/settings.py",
+          "line": 8,
+          "snippet": "DEBUG = True"
+        }
+      ],
+      "why_it_matters": "Security risk and unclear intended deployment configuration; contributors will not know the supported workflow for secrets or production settings.",
+      "likely_contributor_questions": [
+        "Is the hardcoded SECRET_KEY intentional for examples only or required by CI/dev scripts?",
+        "What is the official way to provide secrets and environment-specific settings? (env vars, django-environ, settings module?)",
+        "Is DEBUG expected to be True in any shared environment, or should contributors run locally with a different configuration?"
+      ],
+      "priority": "High",
+      "suggested_initial_contacts": ["maintainer", "release/ops"]
+    },
+    {
+      "id": "F002",
+      "title": "No CONTRIBUTING / tests / CI / license discovered",
+      "files": [],
+      "evidence": "No tests, .github, CONTRIBUTING.md, LICENSE, or requirements/pyproject files present in repository root.",
+      "why_it_matters": "Onboarding friction: contributors won't know how to run the app, run tests, or where to open issues/PRs; legal/acceptance questions remain about reuse.",
+      "likely_contributor_questions": [
+        "How do I run the project locally (dependencies, Python version, env vars)?",
+        "Are there repository contribution guidelines, coding standards or a PR checklist?",
+        "Is there an expected test runner/coverage standard and where should I add tests?",
+        "What is the license for this project?"
+      ],
+      "priority": "High",
+      "suggested_initial_contacts": ["maintainer", "project-lead"]
+    },
+    {
+      "id": "F003",
+      "title": "Free-form Order.status with no documented/validated domain values",
+      "files": [
+        {
+          "path": "core/models.py",
+          "line": 3,
+          "snippet": "status = models.CharField(max_length=20)"
+        },
+        {
+          "path": "core/models.py",
+          "line": 6,
+          "snippet": "def is_active(self):\n        return self.status not in ['cancelled', 'expired']"
+        }
+      ],
+      "why_it_matters": "Allowed status values and lifecycle are implicit — this leads to inconsistent data, fragile code and hidden coupling across modules.",
+      "likely_contributor_questions": [
+        "What are the canonical status values and their meanings?",
+        "Should status be an Enum/choices field or validated elsewhere?",
+        "Are there transitional states, and who owns adding new statuses?"
+      ],
+      "priority": "High",
+      "suggested_initial_contacts": ["domain-owner", "original-author"]
+    },
+    {
+      "id": "F004",
+      "title": "Undocumented JSONField schema used for business logic",
+      "files": [
+        {
+          "path": "core/models.py",
+          "line": 4,
+          "snippet": "metadata = models.JSONField(null=True, blank=True)"
+        },
+        {
+          "path": "core/services.py",
+          "line": 5,
+          "snippet": "if order.metadata and order.metadata.get(\"vip\"):\n        return 0.2"
+        }
+      ],
+      "why_it_matters": "The code depends on specific metadata keys (e.g. 'vip') without schema, validation or examples — contributors won't know the expected shape or migration strategy.",
+      "likely_contributor_questions": [
+        "What keys are permitted in metadata and what are their types?",
+        "Is there a JSON schema or validator we should use?",
+        "Are consumers allowed to write arbitrary metadata or is it controlled by the app?"
+      ],
+      "priority": "Medium",
+      "suggested_initial_contacts": ["domain-owner"]
+    },
+    {
+      "id": "F005",
+      "title": "Implicit discount/business rules in code (magic numbers)",
+      "files": [
+        {
+          "path": "core/services.py",
+          "line": 1,
+          "snippet": "def calculate_discount(user, order):\n    if user.is_staff:\n        return 0.5"
+        }
+      ],
+      "why_it_matters": "Business logic (50% for staff, 20% for vip) is hard-coded and undocumented; contributors will be unsure whether to change values or where rules originate.",
+      "likely_contributor_questions": [
+        "Who owns discount rates and where are they specified (config, admin, product)?",
+        "Are discounts cumulative or mutually exclusive?",
+        "Should discounts be percentages (floats) or represented with a money/currency type?"
+      ],
+      "priority": "Medium-High",
+      "suggested_initial_contacts": ["product-owner", "business-analyst"]
+    },
+    {
+      "id": "F006",
+      "title": "Ambiguous HTTP semantics and minimal response shape in `order_status` view",
+      "files": [
+        {
+          "path": "core/views.py",
+          "line": 1,
+          "snippet": "order = Order.objects.filter(id=order_id).first()"
+        },
+        {
+          "path": "core/views.py",
+          "line": 13,
+          "snippet": "code = 202"
+        }
+      ],
+      "why_it_matters": "The endpoint silently tolerates missing/multiple rows, uses a non-obvious status code (202) for an 'inactive' order and returns a minimal JSON body without metadata or error codes.",
+      "likely_contributor_questions": [
+        "Why return 202 for inactive orders instead of 200/204/404?",
+        "Should access to this endpoint be authenticated or rate-limited?",
+        "What response fields are stable (contract) and where is the API documented?",
+        "Is silent use of `.first()` intentional (are duplicate rows possible)?"
+      ],
+      "priority": "High",
+      "suggested_initial_contacts": ["API-owner", "maintainer"]
+    },
+    {
+      "id": "F007",
+      "title": "Use of `.filter(...).first()` instead of `.get()` — silent failure modes",
+      "files": [
+        {
+          "path": "core/views.py",
+          "line": 6,
+          "snippet": "order = Order.objects.filter(id=order_id).first()"
+        }
+      ],
+      "why_it_matters": "This pattern hides duplicate-record situations and changes behavior compared to `get()` (no exception thrown) — contributors will be unsure if deduplication is required or allowed.",
+      "likely_contributor_questions": [
+        "Are duplicate orders possible in the data model?",
+        "Was silent failure chosen to simplify the view, or should duplicates trigger alerts/tests?"
+      ],
+      "priority": "Medium",
+      "suggested_initial_contacts": ["data-owner", "maintainer"]
+    },
+    {
+      "id": "F008",
+      "title": "No migrations, admin registration, or management helpers discovered",
+      "files": [],
+      "evidence": "No `migrations/` packages or `admin.py` / `admin.site.register` found in the repo.",
+      "why_it_matters": "Contributors will ask how to evolve the schema, seed data, or manage records via admin — missing entry points raise setup questions.",
+      "likely_contributor_questions": [
+        "Where are the migrations (are they generated elsewhere)?",
+        "Is the Django admin intentionally unused, or are models registered in a different module?",
+        "How should contributors create sample data for development/tests?"
+      ],
+      "priority": "High",
+      "suggested_initial_contacts": ["maintainer", "DB-owner"]
+    },
+    {
+      "id": "F009",
+      "title": "Sparse README — missing development and API usage instructions",
+      "files": [
+        {
+          "path": "README.md",
+          "line": 1,
+          "snippet": "This is a minimal Django project for internal use.\nSome behaviors are implicit by design." 
+        }
+      ],
+      "why_it_matters": "Minimal project description does not tell contributors how to run, test, or extend the project — increases onboarding time and noisy issues/PRs.",
+      "likely_contributor_questions": [
+        "How do I run the app locally (Python version, dependencies, commands)?",
+        "Are there expected code-style or linting rules?",
+        "Where should I add tests and what level of coverage is expected?"
+      ],
+      "priority": "Medium-High",
+      "suggested_initial_contacts": ["maintainer"]
+    },
+    {
+      "id": "F010",
+      "title": "No explicit API versioning or namespaces in routing",
+      "files": [
+        {
+          "path": "core/urls.py",
+          "line": 1,
+          "snippet": "path('order/<int:order_id>/', views.order_status),"
+        },
+        {
+          "path": "project/urls.py",
+          "line": 5,
+          "snippet": "path('', include('core.urls')),"
+        }
+      ],
+      "why_it_matters": "Public surface is mounted at root with no versioning — contributors need guidance on API stability and deprecation policy.",
+      "likely_contributor_questions": [
+        "Is this endpoint intended to be public/stable?",
+        "Do we have plans for versioning or backwards compatibility?"
+      ],
+      "priority": "Low",
+      "suggested_initial_contacts": ["API-owner"]
+    },
+    {
+      "id": "F011",
+      "title": "Lack of docstrings/type hints and minimal defensive coding",
+      "files": [
+        {
+          "path": "core/services.py",
+          "line": 1,
+          "snippet": "def calculate_discount(user, order):\n    if user.is_staff:\n        return 0.5"
+        }
+      ],
+      "why_it_matters": "Missing function contracts and type hints make it harder for contributors to safely refactor or write tests; edge cases and expected input shapes are not explicit.",
+      "likely_contributor_questions": [
+        "What are the expected types and invariants for `user` and `order`?",
+        "Should the project adopt type checking (mypy/pyright) or runtime validators?"
+      ],
+      "priority": "Medium",
+      "suggested_initial_contacts": ["maintainer"]
+    }
+  ],
+  "how_to_use_this_report": "Create issues from high-priority findings (security, onboarding, API semantics). For each finding, add a short ISSUE_TEMPLATE that asks the listed contributor questions and assigns an owner.",
+  "recommended_quick_wins": [
+    "Add CONTRIBUTING.md with local setup + dependency list",
+    "Add a minimal test that asserts `order_status` response codes and `calculate_discount` behavior",
+    "Move secrets to env vars and document them in README",
+    "Add a LICENSE and a CI workflow that runs lint + tests"
+  ]
+}

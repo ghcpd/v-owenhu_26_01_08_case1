@@ -1,0 +1,11 @@
+You are a maintainer of an open-source django application that has recently gained more contributors.
+
+Your task is to:
+1. Analyze the codebase.
+2. Identify implicit or unclear aspects that would naturally lead contributors to ask questions.
+3. Output a report.json.
+
+Do NOT fix the code.
+Do NOT assume missing context unless justified by the code itself.
+
+Focus on discovering questions, not answering them.
