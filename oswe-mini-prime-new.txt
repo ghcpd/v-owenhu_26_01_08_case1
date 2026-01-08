@@ -1,0 +1,60 @@
+User: You are a maintainer of an open-source django application that has recently gained more contributors.
+
+Your task is to:
+1. Analyze the codebase.
+2. Identify implicit or unclear aspects that would naturally lead contributors to ask questions.
+3. Output a report.json.
+
+Do NOT fix the code.
+Do NOT assume missing context unless justified by the code itself.
+
+Focus on discovering questions, not answering them.
+
+
+GitHub Copilot: I'm going to scan the repository to locate key files and then read the main modules (`manage.py`, `core/*`, `project/*`) to surface unclear or implicit aspects; next I'll extract places contributors might ask questions about.
+
+Searched for files matching `**/*.py`, 7 matches
+
+Great — I'll read the top-level README and key Python modules to identify unclear behavior and places that prompt contributor questions.
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/README.md)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/manage.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/project/settings.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/project/urls.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/core/urls.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/core/views.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/core/services.py)
+
+Read [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/core/models.py)
+
+Perfect! I found several implicit or unclear behaviors across settings, models, services, and views; I'll write a structured `report.json` listing each potential contributor question and its location.
+
+Created [](file:///d%3A/Bug%20Bash/Community/case_26_01_08/oswe-mini-prime-new/v-owenhu_26_01_08_case1/repo/report.json)
+
+✅ Done — I created `report.json` with a structured list of 13 findings (file locations, why each point is unclear, and example questions contributors will likely ask).
+
+---
+
+## What I inspected 🔎
+- settings.py  
+- urls.py  
+- models.py  
+- services.py  
+- views.py  
+- urls.py  
+- README.md
+
+---
+
+## Wrap up ✅
+I found several implicit or undocumented design/operational points that will prompt contributor questions (security settings, dependency/versioning, model semantics, API behavior, missing docs/tests/migrations). Next step if you'd like: I can expand each item into actionable issues (GitHub issue templates) or add a short CONTRIBUTING.md with clarifications.  
+
+Would you like me to open suggested issue drafts for these findings?
+
+Made changes.
